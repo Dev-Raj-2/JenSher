@@ -198,11 +198,16 @@ class BuildMemory:
             pattern_key = f"pattern-{category or 'unknown'}"
             time_wasted = self._estimate_time_wasted(similar_failures)
             systemic_fix = self._suggest_systemic_fix(category, similar_failures)
+            seen = sorted(
+                e.content.get("timestamp") or e.created_at for e in similar_failures
+            )
+            first_seen, last_seen = seen[0], seen[-1]
 
             existing = self.patterns.get(pattern_key)
             if existing:
                 existing.content["occurrences"] = similar_count
-                existing.content["last_seen"] = datetime.now().isoformat()
+                existing.content["first_seen"] = first_seen
+                existing.content["last_seen"] = last_seen
                 existing.content["time_wasted_minutes"] = time_wasted
                 existing.content["systemic_fix"] = systemic_fix
                 existing.updated_at = datetime.now().isoformat()
@@ -213,8 +218,8 @@ class BuildMemory:
                     "description": summary,
                     "category": category,
                     "occurrences": similar_count,
-                    "first_seen": new_failure_content.get("timestamp", ""),
-                    "last_seen": datetime.now().isoformat(),
+                    "first_seen": first_seen,
+                    "last_seen": last_seen,
                     "time_wasted_minutes": time_wasted,
                     "systemic_fix": systemic_fix,
                 }

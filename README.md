@@ -20,6 +20,12 @@ You can use it in two ways:
 
 ## Demo
 
+![JenSher diagnosing a failed build as a Claude Code skill](docs/demo.gif)
+
+*The skill in Claude Code. The JenSher tool calls run live against [`demo/fake_jenkins.py`](demo/fake_jenkins.py); the diagnosis is replayed from a real Claude Code session over that same output. All jobs, branches and people are fictional. [Reproduce it](demo/README.md).*
+
+The same question asked through the `jcli` terminal agent:
+
 ```
 $ jcli why 1234
 

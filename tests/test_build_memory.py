@@ -45,3 +45,16 @@ def test_pattern_detected_after_three_similar_failures(tmp_path):
     assert pattern["occurrences"] == 3
     assert pattern["time_wasted_minutes"] == 3 * 45
     assert mem.get_all_patterns()[0]["key"] == "pattern-NX_PROJECT_NOT_FOUND"
+
+
+def test_pattern_first_and_last_seen_span_all_occurrences(tmp_path):
+    mem = BuildMemory(tmp_path)
+    mem.load()
+    stamps = ["2026-11-03T14:20:00Z", "2026-11-19T09:05:00Z", "2026-12-08T16:40:00Z"]
+    pattern = None
+    for n, ts in enumerate(stamps, start=1):
+        failure = {**_failure(n), "timestamp": ts}
+        mem.save(f"my-pipeline_{n}", "failures", failure, ["nx"])
+        pattern = mem.detect_pattern(failure)
+    assert pattern["first_seen"] == stamps[0]
+    assert pattern["last_seen"] == stamps[-1]
