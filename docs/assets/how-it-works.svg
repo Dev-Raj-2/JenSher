@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="430" viewBox="0 0 1280 430" role="img" aria-label="How JenSher works: you ask why a build failed; it fetches the build and log from Jenkins read-only, follows the parent job into the sub-job that actually failed, matches the log against built-in and your own failure patterns, checks local memory for earlier occurrences, then Claude explains the root cause and exact fix and the result is saved to memory. Optionally it can check out the branch in your local clone and propose an edit, which is applied only after you answer yes.">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10z" fill="#6c7086"/>
+    </marker>
+  </defs>
+  <rect width="1280" height="430" rx="24" fill="#1e1e2e"/>
+  <g font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif" text-anchor="middle">
+    <!-- row of steps -->
+    <g font-size="17">
+      <rect x="40"   y="60" width="180" height="120" rx="16" fill="#313244" stroke="#94e2d5" stroke-width="2"/>
+      <text x="130" y="100" font-size="30">💬</text>
+      <text x="130" y="135" fill="#cdd6f4" font-weight="700">You ask</text>
+      <text x="130" y="160" fill="#a6adc8" font-size="15">"why did 1234 fail?"</text>
+
+      <rect x="250"  y="60" width="180" height="120" rx="16" fill="#313244" stroke="#89dceb" stroke-width="2"/>
+      <text x="340" y="100" font-size="30">📥</text>
+      <text x="340" y="135" fill="#cdd6f4" font-weight="700">Fetch build + log</text>
+      <text x="340" y="160" fill="#a6adc8" font-size="15">Jenkins API, read-only</text>
+
+      <rect x="460"  y="60" width="180" height="120" rx="16" fill="#313244" stroke="#89dceb" stroke-width="2"/>
+      <text x="550" y="100" font-size="30">🧬</text>
+      <text x="550" y="135" fill="#cdd6f4" font-weight="700">Follow sub-jobs</text>
+      <text x="550" y="160" fill="#a6adc8" font-size="15">to the one that broke</text>
+
+      <rect x="670"  y="60" width="180" height="120" rx="16" fill="#313244" stroke="#89dceb" stroke-width="2"/>
+      <text x="760" y="100" font-size="30">🧩</text>
+      <text x="760" y="135" fill="#cdd6f4" font-weight="700">Match patterns</text>
+      <text x="760" y="160" fill="#a6adc8" font-size="15">14 built-in + yours</text>
+
+      <rect x="880"  y="60" width="180" height="120" rx="16" fill="#313244" stroke="#89dceb" stroke-width="2"/>
+      <text x="970" y="100" font-size="30">🧠</text>
+      <text x="970" y="135" fill="#cdd6f4" font-weight="700">Check memory</text>
+      <text x="970" y="160" fill="#a6adc8" font-size="15">seen before? time lost?</text>
+
+      <rect x="1090" y="60" width="150" height="120" rx="16" fill="#313244" stroke="#a6e3a1" stroke-width="2"/>
+      <text x="1165" y="100" font-size="30">🕵️</text>
+      <text x="1165" y="135" fill="#cdd6f4" font-weight="700">Claude explains</text>
+      <text x="1165" y="160" fill="#a6adc8" font-size="15">cause + exact fix</text>
+    </g>
+    <g stroke="#6c7086" stroke-width="3" marker-end="url(#a)">
+      <line x1="222" y1="120" x2="246" y2="120"/><line x1="432" y1="120" x2="456" y2="120"/>
+      <line x1="642" y1="120" x2="666" y2="120"/><line x1="852" y1="120" x2="876" y2="120"/>
+      <line x1="1062" y1="120" x2="1086" y2="120"/>
+    </g>
+
+    <!-- save loop back to memory -->
+    <path d="M1165 182 V230 H970 V186" fill="none" stroke="#6c7086" stroke-width="3" stroke-dasharray="7 7" marker-end="url(#a)"/>
+    <text x="1150" y="256" text-anchor="end" fill="#a6adc8" font-size="15">saved to memory: 3+ alike become a pattern</text>
+
+    <!-- optional fixer -->
+    <path d="M1165 182 V320 H1060" fill="none" stroke="#6c7086" stroke-width="3" marker-end="url(#a)"/>
+    <rect x="250" y="280" width="806" height="100" rx="16" fill="#181825" stroke="#f9e2af" stroke-width="2" stroke-dasharray="8 6"/>
+    <text x="653" y="315" fill="#f9e2af" font-weight="700" font-size="18">Optional code fixer (jcli)</text>
+    <text x="653" y="345" fill="#a6adc8" font-size="15">checks out the failing branch in your local clone → proposes an edit → applied only after you answer y</text>
+    <text x="653" y="368" fill="#7f849c" font-size="14">no tool to commit, push, or trigger / stop / change Jenkins builds</text>
+
+    <text x="40" y="36" text-anchor="start" fill="#7f849c" font-size="15">In Claude Code (skill mode) the same tools run as a script and Claude Code does the reasoning; edits use Claude Code's own confirmations.</text>
+  </g>
+</svg>

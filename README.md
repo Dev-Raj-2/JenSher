@@ -1,224 +1,190 @@
-# JenSher (Jenkins Sherlock)
+<p align="center">
+  <img src="docs/assets/banner.svg" alt="JenSher, Jenkins Sherlock: tells you why the build failed, where, and the exact fix" width="100%">
+</p>
 
-[![CI](https://github.com/Dev-Raj-2/JenSher/actions/workflows/ci.yml/badge.svg)](https://github.com/Dev-Raj-2/JenSher/actions/workflows/ci.yml)
+<p align="center">
+  <a href="https://github.com/Dev-Raj-2/JenSher/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Dev-Raj-2/JenSher/actions/workflows/ci.yml/badge.svg"></a>
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-89dceb?logo=python&logoColor=white">
+  <img alt="Claude Code skill" src="https://img.shields.io/badge/Claude%20Code-skill-cba6f7">
+  <img alt="Jenkins: read-only" src="https://img.shields.io/badge/Jenkins-read--only-94e2d5?logo=jenkins&logoColor=white">
+  <img alt="Runs on your machine" src="https://img.shields.io/badge/runs-on%20your%20machine-a6e3a1">
+  <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-f9e2af"></a>
+</p>
 
-**A build detective for Jenkins.** Ask why a build failed and JenSher fetches the log,
-drills into the sub-job that actually broke, matches it against known failure patterns,
-checks its memory for past occurrences, and explains the fix in plain English. It can
-also propose a code change in your local repos and apply it once you confirm.
-
-It runs entirely on your machine: no server, no database, nothing to deploy.
-
-You can use it in two ways:
-
-- **`jcli`**, an interactive terminal agent backed by Claude through the
-  [Anthropic API](https://docs.anthropic.com/) or AWS Bedrock.
-- **A Claude Code skill**, where Claude Code does the reasoning and JenSher supplies
-  the Jenkins data and memory. No API key or AWS account is needed for this mode.
+<p align="center">
+  <a href="#-get-started"><b>Get started</b></a> ·
+  <a href="#-try-it-without-a-jenkins"><b>Try it without Jenkins</b></a> ·
+  <a href="#-the-usual-suspects"><b>Failure patterns</b></a> ·
+  <a href="#-configuration"><b>Configuration</b></a> ·
+  <a href="#-what-it-can-and-cannot-do"><b>Safety</b></a>
+</p>
 
 ---
 
-## Demo
+**Ask "why did build 1234 fail?" and get the real reason, the sub-job it happened in, and a fix
+you can paste.** JenSher reads the build from Jenkins, follows a parent job down to the sub-job
+that actually broke, matches the log against known failure patterns, remembers every failure it
+has seen, and lets Claude explain it in plain English. No server, no database, nothing to deploy.
 
-![JenSher diagnosing a failed build as a Claude Code skill](docs/demo.gif)
+<p align="center">
+  <img src="docs/demo.gif" alt="JenSher in Claude Code diagnosing a failed build: follows my-pipeline #1234 into deploy-web-app #567, matches the NX pattern, finds 3 past occurrences and gives the fix" width="100%">
+  <br><sub><i>The Claude Code skill on a made-up pipeline. The JenSher tool calls run live against
+  <a href="demo/fake_jenkins.py"><code>demo/fake_jenkins.py</code></a>; the diagnosis is replayed from a
+  real Claude Code session over that same output. <a href="demo/README.md">Reproduce it</a>.</i></sub>
+</p>
 
-*The skill in Claude Code. The JenSher tool calls run live against [`demo/fake_jenkins.py`](demo/fake_jenkins.py); the diagnosis is replayed from a real Claude Code session over that same output. All jobs, branches and people are fictional. [Reproduce it](demo/README.md).*
+> [!NOTE]
+> Early days (v0.3). It works and it's tested, but expect changes before 1.0.
 
-The same question asked through the `jcli` terminal agent:
+## 🔎 Why JenSher
 
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>🧬 Finds the build that really broke</h3>
+      A pipeline that triggers other jobs fails with a useless "sub-build failed". JenSher reads the
+      parent log, finds the failed sub-job and its build number, and analyses that log instead.
+    </td>
+    <td width="50%" valign="top">
+      <h3>🧩 Knows the usual suspects</h3>
+      14 built-in patterns, from NX and npm conflicts to OOM kills, Liquibase checksums, Docker image
+      pulls and Lambda concurrency, each with a specific fix. Add your own in a JSON file.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <h3>🧠 Remembers every case</h3>
+      Each analysis is saved locally and searchable. Three alike become a <b>pattern</b> with a count,
+      the build time lost, and a suggested systemic fix, so "this again?" has an answer.
+    </td>
+    <td valign="top">
+      <h3>🤝 Two ways to run it</h3>
+      <code>jcli</code>, a terminal agent backed by Claude (Anthropic API or AWS Bedrock), or a
+      <b>Claude Code skill</b>, where Claude Code does the reasoning and no API key is needed.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <h3>🔒 Read-only on Jenkins</h3>
+      It reads builds, parameters and logs. It has no tool to trigger, stop or change a build, so a
+      curious question can't turn into a redeploy.
+    </td>
+    <td valign="top">
+      <h3>🛠️ Fixes, with your say-so</h3>
+      The optional code fixer finds the failing branch in your local clone and proposes an edit as a
+      diff. Nothing is written until you answer <b>y</b>, and it can't commit or push.
+    </td>
+  </tr>
+</table>
+
+## 🧭 How it works
+
+<p align="center">
+  <img src="docs/assets/how-it-works.svg" alt="How JenSher works: you ask; it fetches the build and log read-only, follows sub-jobs to the one that broke, matches 14 built-in patterns plus yours, checks memory for earlier occurrences and time lost, then Claude explains the cause and exact fix, which is saved to memory. The optional fixer checks out the failing branch locally and proposes an edit that is applied only after you answer y." width="100%">
+</p>
+
+The detailed version, including the agent loop, the provider layer and the memory model, is in
+[docs/architecture.md](docs/architecture.md).
+
+## 🚀 Get started
+
+You need **Python 3.11+**, `curl`, and a Jenkins API token (Jenkins → your name → **Configure**
+→ **API Token** → **Add new Token**).
+
+<details open>
+<summary><b>🅰️ As a Claude Code skill (no API key)</b></summary>
+<br>
+
+```bash
+git clone https://github.com/Dev-Raj-2/JenSher.git && cd JenSher
+./install.sh        # venv + jcli on your PATH + the skill linked into ~/.claude/skills
+jcli configure      # Jenkins URL, user, token, default job
 ```
-$ jcli why 1234
 
-you  Analyze build #1234 of the job 'my-pipeline' and explain why it failed.
-jcli
-     ⚙ analyze_failure #1234
-     ⚙ search_memory "NX project not found billing-dashboard"
+Restart [Claude Code](https://docs.anthropic.com/en/docs/claude-code) and ask *"why did build 1234
+fail?"*, or run `/jensher`. `install.sh` also adds a one-line routing rule to `~/.claude/CLAUDE.md`
+so Jenkins questions find the skill; set `JENSHER_NO_ROUTING=1` to skip that.
 
- Build #1234 of my-pipeline failed in the sub-job deploy-web-app #567.
+</details>
 
- Root cause: NX couldn't find project 'billing-dashboard'. The project was added
- on main last week, and the branch in WebBranch (feature/new-checkout) is behind main.
-
- Fix:
-   git fetch origin && git rebase origin/main
-   npx nx show project billing-dashboard   # confirm it now resolves
-
- I've seen this 3 times before (about 2h15m of lost build time).
- Systemic fix: add a CI pre-check that validates NX project references before
- triggering builds.
-
- Want me to look at the branch and propose a fix?
-```
-
-All names above are made up.
-
----
-
-## Features
-
-- **Failure diagnosis.** Analyzes any build by number and follows parent jobs
-  (MultiJob-style) into the failed sub-job automatically.
-- **Built-in failure patterns**, plus your own. The built-ins cover NX "project not
-  found", npm/yarn dependency conflicts, Composer conflicts, Liquibase checksum
-  mismatches, Docker/ECR image pull failures, ECS secrets access, database connection
-  refused, missing git branches, timeouts, OOM kills, frontend build failures and
-  Lambda reserved-concurrency exhaustion.
-- **Persistent memory.** Every analysis is saved locally and searchable with TF-IDF.
-  Three or more similar failures become a *pattern*, with an occurrence count, an
-  estimate of time wasted and a suggested systemic fix.
-- **Code fixer (optional).** Searches your local clones, checks out the failing branch
-  and proposes a diff. Nothing is written, committed or pushed without your
-  confirmation at each step.
-- **Knows who you are.** "Show my builds" filters by your Jenkins username.
-- **Read-only against Jenkins.** It never triggers, stops or changes builds.
-
----
-
-## Requirements
-
-- Python 3.11 or newer
-- `curl`
-- A Jenkins account and API token (Jenkins → your name → Configure → API Token → Add new Token)
-- For the `jcli` agent, one of:
-  - an Anthropic API key (`ANTHROPIC_API_KEY`), or
-  - AWS credentials with access to Claude on Bedrock
-- Optional: [`cloudflared`](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/)
-  if your Jenkins is behind Cloudflare Access
-- Optional: [Claude Code](https://docs.anthropic.com/en/docs/claude-code) for the skill
-
----
-
-## Install
-
-### pipx (recommended for the CLI)
+<details>
+<summary><b>🅱️ As the <code>jcli</code> terminal agent</b></summary>
+<br>
 
 ```bash
 pipx install "jensher[anthropic] @ git+https://github.com/Dev-Raj-2/JenSher.git"
-# or, for Bedrock:
-pipx install "jensher[bedrock] @ git+https://github.com/Dev-Raj-2/JenSher.git"
-```
-
-### From a clone
-
-```bash
-git clone https://github.com/Dev-Raj-2/JenSher.git
-cd JenSher
-python3 -m venv .venv && source .venv/bin/activate
-pip install -e ".[anthropic]"      # or ".[bedrock]", or ".[all]"
-```
-
-### Everything, including the Claude Code skill
-
-```bash
-git clone https://github.com/Dev-Raj-2/JenSher.git
-cd JenSher
-./install.sh
-```
-
-`install.sh`:
-
-1. creates `.venv` and installs the package with all extras,
-2. links `jcli` into `~/.local/bin`,
-3. symlinks the skill to `~/.claude/skills/jensher` (it stays current with `git pull`),
-4. adds a short routing rule to `~/.claude/CLAUDE.md` so Jenkins questions trigger the
-   skill. Set `JENSHER_NO_ROUTING=1` to skip this step.
-
----
-
-## Configure
-
-```bash
+#   or, for AWS Bedrock:  pipx install "jensher[bedrock] @ git+https://github.com/Dev-Raj-2/JenSher.git"
+export ANTHROPIC_API_KEY=sk-ant-...     # or set up Bedrock in `jcli configure`
 jcli configure
+jcli why 1234
 ```
 
-This asks for your Jenkins URL, username, API token, default job, repos directory and
-LLM provider, and writes `~/.config/jenkins-cli/config.json` with owner-only
-permissions. You can also copy [`config.example.json`](config.example.json) there and
-edit it by hand.
+`jcli configure` writes `~/.config/jenkins-cli/config.json` with owner-only permissions. If your
+Jenkins sits behind Cloudflare Access, install
+[`cloudflared`](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/)
+and set `cloudflared_path`; otherwise plain `curl` is used.
 
-| Key | Purpose |
-|---|---|
-| `url`, `username`, `api_token` | Jenkins connection |
-| `cloudflared_path` | Set to `cloudflared` only if Jenkins is behind Cloudflare Access. Empty means plain `curl`. |
-| `default_job` | Job used when you don't name one, e.g. `"my-pipeline"` |
-| `job_aliases` | Short names → job names, e.g. `{"deploy": "deploy-web-app"}`. Aliases are case-insensitive. |
-| `repos_dir` | Where your repos are cloned (for the code fixer). Default `~/repos`. |
-| `repo_map` | Jenkins build parameter → repo folder, e.g. `{"ApiBranch": "api-service"}`. Lets the agent map a build's branch parameters to local repos. Empty by default. |
-| `patterns_file` | Optional extra failure-pattern file (see below) |
-| `provider` | `"anthropic"` or `"bedrock"`. If empty: Bedrock when `bedrock_model_arn` is set, else Anthropic. The `JENSHER_PROVIDER` env var overrides it. |
-| `anthropic_model` | Default `claude-sonnet-5-5` |
-| `anthropic_api_key` | Optional. The `ANTHROPIC_API_KEY` env var takes precedence. |
-| `anthropic_refusal_fallback` | Default `true`. If the model declines a request, the API retries it on a fallback model. Set `false` to turn this off. |
-| `aws_profile`, `aws_region` | Bedrock credentials. The region falls back to `AWS_REGION`, then `AWS_DEFAULT_REGION`, then the profile's default. |
-| `bedrock_model_arn` | Bedrock model ID or inference profile ARN |
+</details>
 
-Example job setup:
+### 🧪 Try it without a Jenkins
 
-```json
-{
-  "default_job": "my-pipeline",
-  "job_aliases": {
-    "build": "my-pipeline",
-    "deploy": "deploy-web-app",
-    "nightly": "nightly-integration-tests"
-  }
-}
+A tiny fake Jenkins with fictional builds ships in [`demo/`](demo/README.md):
+
+```bash
+python3 demo/fake_jenkins.py &                  # http://127.0.0.1:8765
+python3 demo/demo.py setup /tmp/jsh-demo        # demo config + 3 past failures in memory
+HOME=/tmp/jsh-demo jcli tool analyze_failure '{"build_number": 1234}'
+HOME=/tmp/jsh-demo jcli tool get_build_summary '{}'
 ```
 
-With that, "why did the deploy build 567 fail?" looks up `deploy-web-app #567`, and
-`jcli why 1234` looks up `my-pipeline #1234`.
+`HOME=/tmp/jsh-demo` keeps the demo away from your real config. `jcli tool` runs a single tool and
+prints its JSON, with no LLM involved.
 
----
+## ⌨️ Commands
 
-## Usage
-
-### CLI
-
-| Command | What it does |
-|---|---|
-| `jcli` | Start the conversational agent |
-| `jcli why <num> [job]` | Explain why a build failed (default job if `job` is omitted) |
-| `jcli summary` | Pass/fail rate and estimated time wasted for the default job |
-| `jcli history` | Recent failures from memory |
-| `jcli patterns` | Recurring failure patterns with stats |
-| `jcli diff <a> <b>` | Compare two builds' parameters and outcomes |
-| `jcli jobs` | List Jenkins jobs and their status |
-| `jcli tool <name> '<json>'` | Run one tool headlessly and print its JSON (no LLM) |
-| `jcli configure` | Set up credentials |
-| `jcli help` | Show help |
+| | Command | What it does |
+|:-:|---|---|
+| 💬 | `jcli` | Start the conversational agent |
+| ❓ | `jcli why <num> [job]` | Explain why a build failed (default job if you leave `job` out) |
+| 📊 | `jcli summary` | Pass/fail rate and time lost for the default job |
+| 📜 | `jcli history` | Recent failures from memory |
+| 🔁 | `jcli patterns` | Recurring failures, with counts and time lost |
+| ⚖️ | `jcli diff <a> <b>` | Compare two builds' parameters and outcomes |
+| 📋 | `jcli jobs` | List Jenkins jobs and their status |
+| 🔧 | `jcli tool <name> '<json>'` | Run one tool headlessly and print its JSON (no LLM) |
+| ⚙️ | `jcli configure` | Set up Jenkins and the LLM provider |
 
 Inside the agent, just talk:
 
 ```
-you: why did 1234 fail?
-you: show my builds
-you: what failed this week?
-you: fix it
-you: compare build 1230 and 1234
-you: what's the systemic fix for the NX failures?
+why did 1234 fail?            show my builds              what failed this week?
+compare build 1230 and 1234   fix it                      what's the systemic fix for the NX failures?
 ```
 
-### Claude Code skill
+## 🧩 The usual suspects
 
-After `./install.sh` and `jcli configure`, restart Claude Code and ask:
+Built-in patterns, checked after your own. Each match comes with a root cause and a specific fix.
 
-```
-why did build 1234 fail?
-show me JenSher failure patterns
-what failed on the nightly job this week?
-```
+| | Category | Catches |
+|:-:|---|---|
+| 🧱 | `NX_PROJECT_NOT_FOUND` | NX can't find a project: usually a branch behind the default branch |
+| 📦 | `NPM_DEPENDENCY_CONFLICT` | npm or Yarn can't resolve conflicting package versions |
+| 🎼 | `COMPOSER_DEPENDENCY_CONFLICT` | PHP Composer version constraints that can't be satisfied |
+| 🌿 | `GIT_BRANCH_NOT_FOUND` | Clone or fetch of a branch or repo that doesn't exist |
+| 🐳 | `ECR_IMAGE_NOT_FOUND` | A Docker image or tag missing from the registry |
+| 🚢 | `DOCKER_PULL_FAILED` | ECS can't pull the container image |
+| 🔐 | `ECS_SECRETS_ACCESS` | An ECS task that can't read its secrets at start-up |
+| 🐘 | `DATABASE_CONNECTION` | PostgreSQL refused the connection |
+| 🧾 | `LIQUIBASE_CHECKSUM_MISMATCH` | A changeset edited after it was applied |
+| ⏱️ | `BUILD_TIMEOUT` | A step that ran past its time limit |
+| 💥 | `OOM_KILLED` | Out of memory (exit code 137) |
+| λ | `LAMBDA_CONCURRENCY_EXHAUSTED` | The account's unreserved Lambda concurrency ran out |
+| 🎨 | `FRONTEND_BUILD_FAILED` | A frontend build that failed without logging why |
+| 🐚 | `SHELL_COMMAND_FAILED` | A shell step that exited non-zero in AWS CodeBuild |
 
-Or invoke it with `/jensher`. The skill runs
-`python3 ~/.claude/skills/jensher/scripts/jensher.py <tool> '<json>'`, a stdlib-only
-script that reads the same config and memory as `jcli`. Claude Code's own tools
-handle code edits, with your confirmation.
+### ✍️ Teach it your own
 
----
-
-## Adding your own failure patterns
-
-Create `~/.config/jenkins-cli/failure_patterns.json` (or point `patterns_file` at any
-JSON file). It is a list of objects:
+Create `~/.config/jenkins-cli/failure_patterns.json`, or point `patterns_file` at any JSON file:
 
 ```json
 [
@@ -232,50 +198,99 @@ JSON file). It is a list of objects:
 ]
 ```
 
-- `pattern` is a Python regular expression, matched case-insensitively against the
-  whole log.
-- Your patterns are checked **before** the built-ins, so you can override them.
-- Entries with an invalid regex are skipped.
-- `category` is what memory uses to group recurring failures.
+`pattern` is a Python regular expression matched case-insensitively against the whole log. Your
+patterns run **before** the built-ins, so they can override them; entries with an invalid regex are
+skipped. More examples are in [`failure_patterns.example.json`](failure_patterns.example.json). If a
+pattern would help everyone, a pull request adding it to `KNOWN_PATTERNS` in
+[`jensher/failure_analyzer.py`](jensher/failure_analyzer.py) is very welcome.
 
-See [`failure_patterns.example.json`](failure_patterns.example.json) for more examples.
-If a pattern would be useful to everyone, please open a pull request adding it to
-`KNOWN_PATTERNS` in `jensher/failure_analyzer.py`.
+## 🧰 Configuration
 
----
+<details>
+<summary><b>Every key in <code>~/.config/jenkins-cli/config.json</code></b></summary>
+<br>
 
-## Privacy
+| Key | Purpose |
+|---|---|
+| `url`, `username`, `api_token` | Jenkins connection |
+| `cloudflared_path` | `cloudflared` only if Jenkins is behind Cloudflare Access. Empty means plain `curl`. |
+| `default_job` | The job used when you don't name one, e.g. `"my-pipeline"` |
+| `job_aliases` | Short names for jobs, e.g. `{"deploy": "deploy-web-app"}`. Case-insensitive. |
+| `repos_dir` | Where your repos are cloned, for the code fixer. Default `~/repos`. |
+| `repo_map` | Build parameter → repo folder, e.g. `{"ApiBranch": "api-service"}`, so a build's branch parameters map to local clones |
+| `patterns_file` | An extra failure-pattern file |
+| `provider` | `"anthropic"` or `"bedrock"`. Empty: Bedrock when `bedrock_model_arn` is set, else Anthropic. `JENSHER_PROVIDER` overrides it. |
+| `anthropic_model` | Default `claude-sonnet-5-5` |
+| `anthropic_api_key` | Optional; the `ANTHROPIC_API_KEY` environment variable wins |
+| `anthropic_refusal_fallback` | Default `true`: if the model declines, the API retries on a fallback model |
+| `aws_profile`, `aws_region` | Bedrock credentials. The region falls back to `AWS_REGION`, `AWS_DEFAULT_REGION`, then the profile's own. |
+| `bedrock_model_arn` | Bedrock model ID or inference profile ARN |
 
-- **When you use `jcli`, build logs, error messages and tool results are sent to the LLM
-  provider you configured** (Anthropic or AWS Bedrock). That includes the contents of
-  any source files the agent reads with the code tools. Don't use it on logs you're not
-  allowed to share with that provider.
-- In skill mode, the same data goes to whichever model your Claude Code session uses.
-- Your Jenkins token is stored locally in `~/.config/jenkins-cli/config.json`
-  (mode 600) and is only sent to your Jenkins server.
-- Memory and patterns are plain JSON files under `~/.config/jenkins-cli/`. Nothing is
-  shared between users.
+With `"default_job": "my-pipeline"` and `"job_aliases": {"deploy": "deploy-web-app"}`,
+*"why did the deploy build 567 fail?"* looks up `deploy-web-app #567`, and `jcli why 1234` looks
+up `my-pipeline #1234`. Different aliases usually have their own build numbers.
 
----
+</details>
 
-## How it works
+## 🔍 What it can and cannot do
 
-See [docs/architecture.md](docs/architecture.md) for the agent loop, the provider
-abstraction, pattern matching and the memory model.
+| | Can it? |
+|---|:-:|
+| Read jobs, builds, parameters and console logs | ✅ |
+| Trigger, stop, or change a build or job | ❌ There is no tool for it |
+| Fetch and check out the failing branch in your local clone (code fixer) | ✅ |
+| Write a file | ✅ Only after it shows the diff and you answer **y** |
+| Commit or push | ❌ There is no tool for it |
+| Send your Jenkins token anywhere but your Jenkins | ❌ |
 
-## Development
+## 🔐 Privacy
+
+- **Build logs, error messages and tool results go to the LLM you configure** (Anthropic or AWS
+  Bedrock), including any source files the code tools read. Don't point it at logs you may not
+  share with that provider.
+- In skill mode the same data goes to the model your Claude Code session uses.
+- Your Jenkins token stays in `~/.config/jenkins-cli/config.json` (mode 600) and is only sent to
+  your Jenkins.
+- Memory and patterns are plain JSON files under `~/.config/jenkins-cli/`, private to your user.
+
+## 🛠️ Development
 
 ```bash
+git clone https://github.com/Dev-Raj-2/JenSher.git && cd JenSher
+python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
-ruff check .
-pytest
+ruff check . && pytest
 ```
 
-The skill vendors stdlib-only copies of a few modules under
-`.claude/skills/jensher/scripts/jsh/`. When you change `jensher/config.py`,
-`jensher/jenkins_client.py`, `jensher/failure_analyzer.py` or `jensher/build_memory.py`, update the
-copy as well; `tests/test_skill_sync.py` checks that they match.
+The skill keeps stdlib-only copies of `config.py`, `jenkins_client.py`, `failure_analyzer.py` and
+`build_memory.py` under `.claude/skills/jensher/scripts/jsh/`. Change both;
+`tests/test_skill_sync.py` fails if they drift apart.
 
-## License
+The demo GIF is recorded with [VHS](https://github.com/charmbracelet/vhs): `vhs demo/jensher.tape`.
+See [demo/README.md](demo/README.md).
 
-[MIT](LICENSE)
+## 🗺️ Roadmap
+
+- [x] Failure diagnosis that follows parent jobs into the failed sub-job
+- [x] 14 built-in failure patterns, plus your own
+- [x] Local memory with TF-IDF search and recurring-pattern stats
+- [x] Optional code fixer with diff preview and confirmation
+- [x] Anthropic API and AWS Bedrock providers
+- [x] Claude Code skill that needs no API key
+- [x] A fake Jenkins for trying it out and recording demos
+- [ ] Ask before checking out a branch, not just before editing
+- [ ] Stage-level detail for Declarative Pipelines (the `failed_stage` field)
+- [ ] First release on PyPI
+- [ ] More built-in patterns: pull requests welcome
+
+## 🙏 Thanks
+
+- [Jenkins](https://www.jenkins.io/) and its REST API, which make all of this possible.
+- [Claude](https://www.anthropic.com/claude) and [Claude Code](https://docs.anthropic.com/en/docs/claude-code) do the reasoning.
+- [VHS](https://github.com/charmbracelet/vhs) by Charm records the demo, in the
+  [Catppuccin](https://github.com/catppuccin/catppuccin) Mocha colours this README borrows.
+- [Rich](https://github.com/Textualize/rich) draws the terminal UI.
+
+## 📄 Licence
+
+[MIT](LICENSE). Use it, change it, share it.
