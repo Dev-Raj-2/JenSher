@@ -1,0 +1,53 @@
+[project]
+name = "jensher"
+version = "0.3.0"
+description = "JenSher (Jenkins Sherlock): an AI build detective that diagnoses Jenkins failures, remembers past issues, and detects recurring patterns"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+keywords = ["jenkins", "ci", "build-failures", "llm", "claude", "devops"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Environment :: Console",
+    "Topic :: Software Development :: Build Tools",
+]
+dependencies = [
+    "rich>=13.0",
+    "inquirerpy>=0.3.4",
+    "prompt_toolkit>=3.0",
+]
+
+[project.optional-dependencies]
+anthropic = ["anthropic>=2.23"]
+bedrock = ["boto3>=1.34"]
+all = ["anthropic>=2.23", "boto3>=1.34"]
+dev = ["pytest>=8.0", "ruff>=0.5"]
+
+[project.urls]
+Homepage = "https://github.com/Dev-Raj-2/JenSher"
+Issues = "https://github.com/Dev-Raj-2/JenSher/issues"
+
+[project.scripts]
+jcli = "jensher.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["jensher*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 140
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W"]
+ignore = ["E501"]
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"

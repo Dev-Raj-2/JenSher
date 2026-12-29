@@ -1,0 +1,16 @@
+[
+  {
+    "pattern": "Could not find artifact .* in (central|nexus)",
+    "category": "MAVEN_ARTIFACT_MISSING",
+    "summary": "Maven dependency could not be resolved from the configured repository",
+    "root_cause": "A dependency version referenced in pom.xml was never published to the repository the build uses, or the repository is unreachable from the agent.",
+    "fix": "1. Check the exact coordinates in the error and confirm they exist in your artifact repository.\n2. If it is a snapshot from another project, build and deploy that project first.\n3. Run locally with: mvn -U dependency:resolve"
+  },
+  {
+    "pattern": "No space left on device",
+    "category": "DISK_FULL",
+    "summary": "Jenkins agent ran out of disk space",
+    "root_cause": "The workspace or Docker storage on the build agent is full.",
+    "fix": "1. Check usage on the agent: df -h && docker system df\n2. Clean up: docker system prune -af --filter 'until=24h'\n3. Enable workspace cleanup (e.g. cleanWs()) at the end of the pipeline."
+  }
+]

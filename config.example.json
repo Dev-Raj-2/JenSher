@@ -1,0 +1,28 @@
+{
+  "url": "https://jenkins.example.com",
+  "username": "your-jenkins-username",
+  "api_token": "your-jenkins-api-token",
+  "cloudflared_path": "",
+  "repos_dir": "~/repos",
+
+  "default_job": "my-pipeline",
+  "job_aliases": {
+    "build": "my-pipeline",
+    "deploy": "deploy-web-app",
+    "nightly": "nightly-integration-tests"
+  },
+  "repo_map": {
+    "ApiBranch": "api-service",
+    "WebBranch": "web-app"
+  },
+  "patterns_file": "",
+
+  "provider": "anthropic",
+  "anthropic_model": "claude-sonnet-5-5",
+  "anthropic_api_key": "",
+  "anthropic_refusal_fallback": true,
+
+  "aws_profile": "",
+  "aws_region": "",
+  "bedrock_model_arn": ""
+}
